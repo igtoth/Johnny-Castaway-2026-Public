@@ -1,6 +1,9 @@
 package main
 
 import (
+	"os"
+	"time"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -14,6 +17,24 @@ var (
 )
 
 func main() {
+	currentMode = parseMode(os.Args[1:])
+	switch currentMode {
+	case modePreview:
+		// The Settings preview pane stays blank; running the full-screen
+		// app there would cover the desktop.
+		return
+	case modeConfig:
+		showMessage("Johnny Castaway", "There are no settings for this screensaver.")
+		return
+	case modeBrowser:
+		assetBrowser()
+		return
+	case modeTTM:
+		singleTTM()
+		return
+	case modeSaver:
+		saverStart = time.Now()
+	}
 	runStory()
 }
 
@@ -22,14 +43,7 @@ func setupApp() {
 	rl.SetConfigFlags(rl.FlagWindowUndecorated | rl.FlagWindowTopmost | rl.FlagMsaa4xHint)
 	rl.InitWindow(screenWidth, screenHeight, "Johnny Castaway")
 
-	mon := rl.GetCurrentMonitor()
-	monW := rl.GetMonitorWidth(mon)
-	monH := rl.GetMonitorHeight(mon)
-	if monW <= 0 { monW = 1920 }
-	if monH <= 0 { monH = 1080 }
-
-	rl.SetWindowSize(monW, monH)
-	rl.SetWindowPosition(0, 0)
+	setupWindowView()
 	rl.DisableCursor()
 	rl.HideCursor()
 
@@ -48,6 +62,8 @@ func doFadeIn() {
 	fadeInVal = 255.0
 
 	for !rl.WindowShouldClose() {
+		checkSaverInput()
+
 		rl.BeginDrawing()
 
 		rl.ClearBackground(rl.Blank)

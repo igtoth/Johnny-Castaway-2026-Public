@@ -146,9 +146,9 @@ func grUpdateDisplay(
 			debugEnabled = !debugEnabled
 		}
 
+		checkSaverInput()
 		if rl.WindowShouldClose() {
-			fmt.Println("exiting...")
-			os.Exit(0)
+			quitApp()
 		}
 
 		rl.BeginDrawing()
@@ -156,12 +156,8 @@ func grUpdateDisplay(
 
 		rl.ClearBackground(rl.Blank)
 
-		sw := screenWidth
-		sh := screenHeight
-
-		// Scale to fill entire screen (stretch to fit)
-		scaleX := float32(rl.GetScreenWidth()) / float32(sw)
-		scaleY := float32(rl.GetScreenHeight()) / float32(sh)
+		// Letterboxed: keep the game's aspect ratio, centred in viewRect.
+		gameRect := gameDest()
 
 		type OrientationMode int
 		const (
@@ -182,11 +178,7 @@ func grUpdateDisplay(
 			}
 
 			src := rl.NewRectangle(0, 0, w, h)
-			dst := rl.NewRectangle(
-				0, 0,
-				float32(rt.Texture.Width)*scaleX,
-				float32(rt.Texture.Height)*scaleY)
-			rl.DrawTexturePro(rt.Texture, src, dst, rl.Vector2Zero(), 0, rl.White)
+			rl.DrawTexturePro(rt.Texture, src, gameRect, rl.Vector2Zero(), 0, rl.White)
 		}
 
 		// Blit the background
@@ -218,15 +210,15 @@ func grUpdateDisplay(
 		}
 
 		if isFadingOut {
-			xPos := float32(rl.GetScreenWidth()) / 2
-			yPos := float32(rl.GetScreenHeight()) / 2
+			xPos := gameRect.X + gameRect.Width/2
+			yPos := gameRect.Y + gameRect.Height/2
 			rl.DrawCircle(int32(xPos), int32(yPos), float32(fadeOutRadius), rl.Black)
 		}
 
 		// Debug stuff added by me, r.c.
 		if debugEnabled {
 			fontSize := int32(35)
-			yPos := int32(rl.GetScreenHeight()) - (fontSize * 2)
+			yPos := int32(gameRect.Y+gameRect.Height) - (fontSize * 2)
 			offset := int32(3)
 			rl.DrawText(fmt.Sprintf("Story: %d", storyCurrentDay), fontSize, yPos, fontSize, rl.Black)
 			rl.DrawText(fmt.Sprintf("Story: %d", storyCurrentDay), fontSize-offset, yPos-offset, fontSize, rl.White)
