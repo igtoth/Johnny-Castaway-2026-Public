@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 	"math/rand"
-	"os"
-	"path/filepath"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -39,15 +37,12 @@ var (
 		"sound23.wav",
 		"sound24.wav",
 	}
-	soundSfx    = make([]rl.Sound, len(sfx))
-	soundTmpDir string
+	soundSfx = make([]rl.Sound, len(sfx))
 )
 
 func loadSfx() {
-	// Extract embedded sounds to temp directory
-	soundTmpDir = filepath.Join(os.TempDir(), "johnny_castaway_sounds")
-	os.MkdirAll(soundTmpDir, 0755)
-
+	// Decode the embedded WAVs straight from memory: no temp files, nothing
+	// on disk to race, replace, or clean up.
 	for i, filename := range sfx {
 		if filename == "missing" {
 			continue
@@ -57,10 +52,9 @@ func loadSfx() {
 			fmt.Printf("Warning: embedded sound %s not found\n", filename)
 			continue
 		}
-		tmpPath := filepath.Join(soundTmpDir, filename)
-		os.WriteFile(tmpPath, data, 0644)
-		snd := rl.LoadSound(tmpPath)
-		soundSfx[i] = snd
+		wave := rl.LoadWaveFromMemory(".wav", data, int32(len(data)))
+		soundSfx[i] = rl.LoadSoundFromWave(wave)
+		rl.UnloadWave(wave)
 	}
 }
 
@@ -70,10 +64,6 @@ func unloadSfx() {
 			continue
 		}
 		rl.UnloadSound(snd)
-	}
-	// Clean up temp files
-	if soundTmpDir != "" {
-		os.RemoveAll(soundTmpDir)
 	}
 }
 
